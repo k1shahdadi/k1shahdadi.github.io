@@ -1,0 +1,20 @@
+[hidden]{display:none!important}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(225px,36%);align-items:center;gap:24px;padding-bottom:24px}.hero-copy h1{display:flex;align-items:center;gap:10px}.hero-copy svg{flex:none;color:#d9ba77}.hero-copy p{margin:0}.hero img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:12px}
+.term-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center}select,input,button{font:inherit}select,input{border:1px solid #a9b5c5;border-radius:8px;padding:7px 10px;background:#fff;color:#172235}button{cursor:pointer}.tile{display:flex;width:100%;align-items:center;gap:14px;text-align:right;text-decoration:none;color:#172235;background:white;border:1px solid #e0e4e9;border-radius:12px;min-height:57px;padding:9px 14px;margin:9px 0}.tile strong{flex:1}.tile:is(a,button):hover,.tile:is(a,button):focus-visible{outline:2px solid #95743a;outline-offset:2px}.files{padding:0 68px 9px 0}.files button{display:block;margin:8px 0}.admin-panel{background:#fff;border:1px solid #e0e4e9;border-radius:12px;padding:16px;margin:16px 0}.admin-panel label{display:block;margin:9px 0}.admin-panel input:not([type=checkbox]){max-width:100%;width:340px}.admin-panel button{margin:6px}.admin-panel li{margin:6px 0}.admin-panel fieldset{border:0;padding:0;margin:0}.admin-panel legend{font-size:18px;font-weight:bold}.muted{color:#647488}
+@media(max-width:570px){.hero{grid-template-columns:1fr;gap:15px}.hero img{max-width:320px}.tile{gap:10px;padding:8px 10px}.files{padding:0 56px 9px 0}}
+
+/* Course and action icons (Lucide, 24px grid, 2px stroke) */
+.tile{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.tile .mark,.tile .action{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;transition:background-color .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease}
+.tile .icon{display:block;width:22px;height:22px;stroke-width:2;transition:transform .2s ease}
+.tile .mark{background:#edf0f4;color:#14263D}
+.tile .action{margin-inline-start:auto;background:#14263D;color:#fff;box-shadow:0 1px 2px rgba(20,38,61,.25)}
+.tile .action.disabled{background:#e3e7ec;color:#9aa4b1;box-shadow:none}
+.tile:is(a,button):hover{border-color:#c9d1dc;box-shadow:0 4px 14px rgba(20,38,61,.08);transform:translateY(-1px)}
+.tile:is(a,button):hover .mark,.tile:is(a,button):focus-visible .mark{background:#e2e8f0;transform:scale(1.05)}
+.tile:is(a,button):hover .action,.tile:is(a,button):focus-visible .action{background:#1f3a5c;box-shadow:0 3px 8px rgba(20,38,61,.3)}
+.tile:is(a,button):hover .action .icon,.tile:is(a,button):focus-visible .action .icon{transform:translateY(1px)}
+.tile:is(a,button):hover .action.external .icon,.tile:is(a,button):focus-visible .action.external .icon{transform:translate(1px,-1px)}
+.tile:is(a,button):active{transform:none}
+@media(max-width:570px){.tile .mark,.tile .action{width:36px;height:36px;border-radius:9px}.tile .icon{width:20px;height:20px}}
+@media(prefers-reduced-motion:reduce){.tile,.tile .mark,.tile .action,.tile .icon{transition:none!important;transform:none!important}}
