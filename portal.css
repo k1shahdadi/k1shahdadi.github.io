@@ -18,3 +18,15 @@
 .tile:is(a,button):active{transform:none}
 @media(max-width:570px){.tile .mark,.tile .action{width:36px;height:36px;border-radius:9px}.tile .icon{width:20px;height:20px}}
 @media(prefers-reduced-motion:reduce){.tile,.tile .mark,.tile .action,.tile .icon{transition:none!important;transform:none!important}}
+
+.pdf-note:not(:empty){display:block;color:#14263d;font-size:14px;line-height:1.7;margin:4px 0 10px}
+#list button[aria-busy=true]{cursor:progress;opacity:1}
+.tile[aria-busy=true] .action .icon{display:none}
+.tile[aria-busy=true] .action::before,.download[aria-busy=true]::before{
+ content:"";display:inline-block;width:16px;height:16px;border:2px solid currentColor;
+ border-left-color:transparent;border-radius:50%;animation:pdf-spin .8s linear infinite
+}
+.download[aria-busy=true]::before{vertical-align:middle;margin-inline-end:7px;width:13px;height:13px}
+.files .download,.tile strong{overflow-wrap:anywhere;min-width:0;max-width:100%}
+@keyframes pdf-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#list button[aria-busy=true] ::before,#list .download[aria-busy=true]::before{animation:none}}
