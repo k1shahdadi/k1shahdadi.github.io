@@ -8,4 +8,13 @@
 <form id="termForm" class="admin-panel"><fieldset><legend>مدیریت ترم‌ها</legend><label>ترم موجود <select name="term"></select></label><label>نام ترم جدید یا عنوان جدید <input name="title" maxlength="100"></label><button name="mode" value="add">افزودن ترم</button><button name="mode" value="rename">ویرایش عنوان ترم انتخاب‌شده</button><label><input type="checkbox" name="public"> نمایش به دانشجویان</label><label><input type="checkbox" name="archive"> آرشیوشده</label><button name="mode" value="flags">ذخیرهٔ وضعیت ترم</button></fieldset></form>
 <form id="courseForm" class="admin-panel"><fieldset><legend>درس‌های ترم انتخاب‌شده</legend><label>درس برای ویرایش <select name="id"></select></label><label>نام درس <input name="title" maxlength="160" required></label><label>ترتیب نمایش <input name="sort" type="number" min="0" max="99999" value="0" required></label><label>عملکرد کارت <select name="action"><option value="pdf">دانلود PDF</option><option value="rubika">کانال روبیکا</option><option value="external">لینک خارجی</option></select></label><label id="urlLabel" hidden>آدرس HTTPS <input name="url" type="url" dir="ltr" maxlength="2048"></label><label><input type="checkbox" name="public"> نمایش درس</label><button type="submit">ذخیرهٔ درس</button></fieldset></form>
 <form id="fileForm" class="admin-panel"><fieldset><legend>جزوه‌های درس</legend><label>درس PDF <select name="course"></select></label><label>عنوان جزوه <input name="title" maxlength="160" required></label><label>فایل PDF، حداکثر ۲۵ مگابایت <input name="file" type="file" accept=".pdf,application/pdf" required></label><label><input type="checkbox" name="public"> انتشار جزوه</label><button type="submit">بارگذاری جزوه</button><ul id="materials"></ul></fieldset></form>
-</div></main><script src="vendor/supabase.js" defer></script><script src="config.js" defer></script><script src="admin.js" defer></script></body></html>
+<form id="videos" class="admin-panel"><fieldset><legend>ویدیوهای درس</legend>
+<label>درس<select name="parentCourse" required></select></label>
+<label>جلسه<select name="sessionId"></select></label>
+<label>عنوان ویدیو<input name="caption" required maxlength="160"></label>
+<a href="https://github.com/k1shahdadi/k1shahdadi.github.io/releases/new" target="_blank" rel="noopener">بارگذاری فایل در GitHub Releases</a>
+<label>لینک مستقیم فایل منتشرشده<input type="url" name="asset" dir="ltr" required maxlength="1800"></label>
+<label>حجم به مگابایت<input type="number" name="mb" min="0.01" step="0.01" required></label>
+<label><input name="visible" type="checkbox">نمایش لینک برای دانشجو</label>
+<button>ذخیره ویدیو</button><button type="button" id="removeVideo">حذف لینک</button>
+</fieldset></form></div></main><script src="vendor/supabase.js" defer></script><script src="config.js" defer></script><script src="admin.js?v=videos1" defer></script></body></html>

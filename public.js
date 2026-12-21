@@ -76,6 +76,33 @@ async function download(f){
   const url=URL.createObjectURL(blob);
   const a=el('a');a.href=url;a.download=f.title.replace(/[\\/:*?"<>|]/g,'-').replace(/\.pdf$/i,'')+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
+function videoURL(raw){
+ try{
+ const u=new URL(raw);
+ if(u.origin==='https://github.com'&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/k1shahdadi\/k1shahdadi\.github\.io\/releases\/download\/[^/]+\/[^/]+$/i.test(u.pathname))return u.href;
+ }catch{}
+ return null;
+}
+function videoData(row){
+ if(row.action!=='external')return null;
+ const [raw,hash]=String(row.external_url).split('#');
+ const params=new URLSearchParams(hash),course=params.get('ks-video');
+ if(!course)return null;
+ return {course,url:videoURL(raw),size:params.get('mb')};
+}
+function videoTile(c,iconFor){
+ const node=tile(c,iconFor);
+ const videos=courses.filter(x=>x.term_id===c.term_id&&videoData(x)?.course===String(c.id));
+ if(!videos.length)return node;
+ const box=el('div');box.append(node);
+ for(const x of videos){
+ const {url,size}=videoData(x);
+ if(!url)continue;
+ const a=el('a','download','دانلود ویدیو · '+x.title+(Number(size)>0?' · '+Number(size)+' مگابایت':''));
+ a.style.cssText='display:block;margin:6px 0;overflow-wrap:anywhere';a.href=url;a.rel='noreferrer';box.append(a);
+ }
+ return box;
+}
 function tile(c,iconFor){
  const files=materials.filter(f=>f.course_id===c.id);
  const href=c.action==='pdf'?null:cleanLink(c);
@@ -93,7 +120,7 @@ function tile(c,iconFor){
  for(const f of files){const b=el('button','download','دانلود '+f.title);b.type='button';list.append(b);bindDownload(b,f)}}
  return wrap
 }
-function render(){const current=courses.filter(c=>c.term_id===$('terms').value);const iconFor=courseIconPicker();$('list').replaceChildren(...current.map(c=>tile(c,iconFor)));status(current.length?'':'برای این ترم هنوز درسی منتشر نشده است.')}
+function render(){const current=courses.filter(c=>!videoData(c)&&c.term_id===$('terms').value);const iconFor=courseIconPicker();$('list').replaceChildren(...current.map(c=>videoTile(c,iconFor)));status(current.length?'':'برای این ترم هنوز درسی منتشر نشده است.')}
 async function init(){
  if(!configured){status('اتصال جزوات هنوز راه‌اندازی نشده است.');$('terms').disabled=true;return}
  db=supabase.createClient(cfg.url,cfg.key,{global:{fetch:portalFetch},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
