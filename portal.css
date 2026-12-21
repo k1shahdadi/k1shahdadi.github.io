@@ -30,3 +30,37 @@
 .files .download,.tile strong{overflow-wrap:anywhere;min-width:0;max-width:100%}
 @keyframes pdf-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#list button[aria-busy=true] ::before,#list .download[aria-busy=true]::before{animation:none}}
+
+/* Public course accordion; admin styles above are unchanged. */
+.course-card{margin:9px 0;border:1px solid #e0e4e9;border-radius:12px;background:#fff}
+.course-heading{margin:0;font:inherit}
+.course-card .course-toggle{margin:0;border:0;background:transparent}
+.course-card .course-toggle:hover{transform:none;box-shadow:none}
+.course-card .course-toggle:focus-visible{outline-offset:-3px}
+.course-chevron::before{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s ease}
+.course-card.is-open .course-chevron::before{transform:translateY(2px) rotate(225deg)}
+.course-panel{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .24s ease,visibility 0s .24s}
+.course-card.is-open .course-panel{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .24s ease}
+.course-clip{min-height:0;overflow:hidden}
+.course-resources{display:grid;gap:8px;padding:4px 14px 12px}
+.course-resource{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:start;gap:10px;padding:9px;border:1px solid #e0e4e9;border-radius:10px;background:#f7f8fa}
+.resource-icon{display:inline-grid;place-items:center;width:32px;height:36px;color:#14263d}
+.course-resource .icon{width:18px;height:18px;flex:none}
+.resource-copy{min-width:0;align-self:center;overflow-wrap:anywhere}
+.resource-size{display:block;color:#546579;font-size:13px;margin-top:3px}
+.resource-actions{min-width:0}
+.course-resource .resource-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;background:#14263d;color:white}
+.course-resource .resource-action:hover{background:#1f3a5c}
+.course-resource .resource-action:focus-visible{outline:2px solid #95743a;outline-offset:2px}
+.course-resource button[aria-busy=true] .icon{display:none}
+.course-resource a[aria-disabled=true]{cursor:default}
+.resource-actions .pdf-note{max-width:22ch;margin:4px 0 0;font-size:12px}
+.course-empty{margin:0;padding:8px;color:#546579}
+@media(max-width:440px){
+ .course-resources{padding-inline:8px}
+ .course-resource{grid-template-columns:28px minmax(0,1fr);gap:4px 8px}
+ .resource-icon{width:28px}
+ .resource-actions{grid-column:2}
+ .course-resource .resource-action{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.course-panel,.course-card.is-open .course-panel,.course-chevron::before{transition:none}}

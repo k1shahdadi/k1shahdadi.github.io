@@ -90,37 +90,107 @@ function videoData(row){
  if(!course)return null;
  return {course,url:videoURL(raw),size:params.get('mb')};
 }
-function videoTile(c,iconFor){
- const node=tile(c,iconFor);
- const videos=courses.filter(x=>x.term_id===c.term_id&&videoData(x)?.course===String(c.id));
- if(!videos.length)return node;
- const box=el('div');box.append(node);
- for(const x of videos){
- const {url,size}=videoData(x);
- if(!url)continue;
- const a=el('a','download','دانلود ویدیو · '+x.title+(Number(size)>0?' · '+Number(size)+' مگابایت':''));
- a.style.cssText='display:block;margin:6px 0;overflow-wrap:anywhere';a.href=url;a.rel='noreferrer';box.append(a);
+const sizeCache=new Map();
+const directJobs=new Map();
+const formatSize=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1});
+function fileSize(bytes){
+ const n=Number(bytes);
+ if(!(n>0&&Number.isFinite(n)))return '';
+ const unit=n>=1048576?[1048576,'مگابایت']:n>=1024?[1024,'کیلوبایت']:[1,'بایت'];
+ return formatSize.format(n/unit[0])+' '+unit[1];
+}
+function loadPDFSize(f,label){
+ if(!sizeCache.has(f.path)){
+  sizeCache.set(f.path,result(db.storage.from('ks-handouts').info(f.path))
+   .then(data=>fileSize(data?.size??data?.metadata?.size)).catch(()=>''));
  }
+ sizeCache.get(f.path).then(size=>{if(size){label.textContent=size;label.hidden=false}});
+}
+function resource(title,icon,control,size=''){
+ const row=el('div','course-resource');
+ const mark=el('span','resource-icon');mark.append(svgIcon(icon));
+ const copy=el('div','resource-copy');
+ const volume=el('span','resource-size',size);volume.hidden=!size;
+ copy.append(el('strong','',title),volume);
+ const actions=el('div','resource-actions');actions.append(control);
+ row.append(mark,copy,actions);
+ return {row,volume};
+}
+function resourceAction(tag,label,title,icon){
+ const control=el(tag,'download resource-action',label);
+ if(tag==='button')control.type='button';
+ control.setAttribute('aria-label',label+' '+title);
+ control.append(svgIcon(icon));
+ return control;
+}
+function directDownload(a){
+ const note=el('span','pdf-note');note.setAttribute('role','status');a.after(note);
+ a.addEventListener('click',event=>{
+  if(directJobs.has(a.href)){event.preventDefault();return}
+  if(event.defaultPrevented)return;
+  a.setAttribute('aria-disabled','true');
+  note.textContent='درخواست دانلود به مرورگر فرستاده شد';
+  directJobs.set(a.href,setTimeout(()=>{
+   directJobs.delete(a.href);a.removeAttribute('aria-disabled');note.textContent='';
+  },3000));
+ });
+}
+function courseCard(c,iconFor,files,videos,index){
+ const box=el('div','course-card');
+ const head=el('h3','course-heading');
+ const toggle=el('button','tile course-toggle');toggle.type='button';
+ const mark=el('span','mark');mark.append(svgIcon(iconFor(c.title)));
+ const arrow=el('span','action course-chevron');arrow.setAttribute('aria-hidden','true');
+ toggle.append(mark,el('strong','',c.title),arrow);
+ const panel=el('div','course-panel');panel.id='course-panel-'+index;panel.inert=true;
+ const clip=el('div','course-clip'), list=el('div','course-resources');
+ clip.append(list);panel.append(clip);head.append(toggle);box.append(head,panel);
+ toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',panel.id);
+ const pdfs=[];
+ for(const f of files){
+  const button=resourceAction('button','دانلود',f.title,'download');
+  const {row,volume}=resource(f.title,'bookOpen',button);
+  list.append(row);bindDownload(button,f);pdfs.push([f,volume]);
+ }
+ for(const v of videos){
+  const link=resourceAction('a','دانلود ویدیو',v.title,'download');link.href=v.url;link.rel='noreferrer';
+  const mb=Number(v.size);
+  const size=mb>0&&Number.isFinite(mb)?formatSize.format(mb)+' مگابایت':'';
+  list.append(resource(v.title,'monitor',link,size).row);directDownload(link);
+ }
+ const href=c.action==='pdf'?null:cleanLink(c);
+ if(href){
+  const rubika=c.action==='rubika';
+  const link=resourceAction('a',rubika?'ورود به روبیکا':'باز کردن لینک',c.title,'externalLink');
+  link.href=href;link.rel='noopener noreferrer';
+  list.append(resource(rubika?'کانال روبیکا':'لینک این درس',rubika?'messages':'globe',link).row);
+ }
+ if(!list.childElementCount)list.append(el('p','course-empty','هنوز فایلی برای این درس منتشر نشده است.'));
+ toggle.addEventListener('click',()=>{
+  const open=panel.inert;
+  toggle.setAttribute('aria-expanded',String(open));panel.inert=!open;
+  box.classList.toggle('is-open',open);
+  if(open)for(const [f,label] of pdfs.splice(0))loadPDFSize(f,label);
+ });
  return box;
 }
-function tile(c,iconFor){
- const files=materials.filter(f=>f.course_id===c.id);
- const href=c.action==='pdf'?null:cleanLink(c);
- const node=el(href?'a':c.action==='pdf'&&files.length?'button':'div','tile'+(!href&&!files.length?' missing':''));
- if(href){node.href=href;node.rel='noopener noreferrer'}
- if(node.tagName==='BUTTON')node.type='button';
- const mark=el('span','mark');mark.setAttribute('aria-hidden','true');mark.append(svgIcon(iconFor(c.title)));
- const action=el('span','action'+(href?' external':files.length?'':' disabled'));action.append(svgIcon(href?'externalLink':'download'));
- action.setAttribute('aria-label',href?(c.action==='rubika'?'کانال روبیکا':'لینک خارجی'):files.length?'دانلود جزوه':'جزوه منتشر نشده');
- node.append(mark,el('strong','',c.title),action);
- if(node.tagName!=='BUTTON')return node;
- const wrap=el('div');wrap.append(node);const list=el('div','files');list.hidden=true;wrap.append(list);
- if(files.length===1){bindDownload(node,files[0])}
- else{node.setAttribute('aria-expanded','false');node.onclick=()=>{list.hidden=!list.hidden;node.setAttribute('aria-expanded',String(!list.hidden))};
- for(const f of files){const b=el('button','download','دانلود '+f.title);b.type='button';list.append(b);bindDownload(b,f)}}
- return wrap
+function appendTo(map,key,value){
+ if(!map.has(key))map.set(key,[]);
+ map.get(key).push(value);
 }
-function render(){const current=courses.filter(c=>!videoData(c)&&c.term_id===$('terms').value);const iconFor=courseIconPicker();$('list').replaceChildren(...current.map(c=>videoTile(c,iconFor)));status(current.length?'':'برای این ترم هنوز درسی منتشر نشده است.')}
+function render(){
+ const term=$('terms').value, current=[], videos=new Map(), files=new Map();
+ for(const c of courses){
+  if(c.term_id!==term)continue;
+  const video=videoData(c);
+  if(!video)current.push(c);
+  else if(video.url)appendTo(videos,video.course,{...video,title:c.title});
+ }
+ for(const f of materials)appendTo(files,f.course_id,f);
+ const iconFor=courseIconPicker();
+ $('list').replaceChildren(...current.map((c,i)=>courseCard(c,iconFor,files.get(c.id)??[],videos.get(String(c.id))??[],i)));
+ status(current.length?'':'برای این ترم هنوز درسی منتشر نشده است.');
+}
 async function init(){
  if(!configured){status('اتصال جزوات هنوز راه‌اندازی نشده است.');$('terms').disabled=true;return}
  db=supabase.createClient(cfg.url,cfg.key,{global:{fetch:portalFetch},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
