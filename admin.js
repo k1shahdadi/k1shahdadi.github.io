@@ -9,6 +9,61 @@ async function result(p){const r=await p;if(r.error)throw r.error;return r.data}
 let db,terms=[],courses=[],materials=[];
 function manage(fn,report='ذخیره شد.') {return async e=>{e.preventDefault();const b=e.submitter??e.currentTarget;b.disabled=true;try{await fn(e);if(report)status(report)}catch(err){status(err instanceof Error && err.message.startsWith('!')?err.message.slice(1):'عملیات کامل نشد. مجوز و اتصال اینترنت را بررسی کن.')}finally{b.disabled=false}}}
 function field(flag,id){input(t,flag).checked=!!id}
+function videoURL(raw){
+ try{
+ const u=new URL(raw);
+ if(u.origin==='https://github.com'&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/k1shahdadi\/k1shahdadi\.github\.io\/releases\/download\/[^/]+\/[^/]+$/i.test(u.pathname))return u.href;
+ }catch{}
+ return null;
+}
+function videoData(row){
+ if(row.action!=='external')return null;
+ const [raw,hash]=String(row.external_url).split('#');
+ const params=new URLSearchParams(hash),course=params.get('ks-video');
+ if(!course)return null;
+ return {course,url:videoURL(raw),size:params.get('mb')};
+}
+const v=$('videos');
+function refreshVideos(){
+ if(!v)return;
+ const prior=val(v,'parentCourse'),parents=courses.filter(x=>x.action==='pdf');
+ input(v,'parentCourse').replaceChildren(...parents.map(x=>opt(x.id,x.title)));
+ if(parents.some(x=>x.id===prior))input(v,'parentCourse').value=prior;
+ v.querySelector('fieldset').disabled=!parents.length;
+ listVideos();
+}
+function listVideos(){
+ const items=courses.filter(x=>videoData(x)?.course===val(v,'parentCourse'));
+ input(v,'sessionId').replaceChildren(opt('','ویدیوی جدید'),...items.map(x=>opt(x.id,x.title)));
+ editVideo();
+}
+function editVideo(){
+ const row=courses.find(x=>x.id===val(v,'sessionId')),data=row&&videoData(row);
+ input(v,'caption').value=row?.title||'';
+ input(v,'asset').value=data?.url||'';
+ input(v,'mb').value=data?.size||'';
+ input(v,'visible').checked=!!row?.published;
+ $('removeVideo').disabled=!row;
+}
+if(v){
+input(v,'parentCourse').onchange=listVideos;
+input(v,'sessionId').onchange=editVideo;
+v.onsubmit=manage(async()=>{
+ const parent=courses.find(x=>x.id===val(v,'parentCourse')&&x.action==='pdf');
+ const id=val(v,'sessionId'),url=videoURL(val(v,'asset')),title=val(v,'caption').trim();
+ if(!parent||!url||!title)throw Error('!عنوان و لینک مستقیم فایل در Releases همین سایت را بررسی کن.');
+ const data={title,term_id:parent.term_id,action:'external',sort_order:parent.sort_order,external_url:url+'#'+new URLSearchParams({'ks-video':parent.id,mb:val(v,'mb')}),published:checked(v,'visible')};
+ const q=db.from('ks_courses');
+ await result((id?q.update(data).eq('id',id).eq('action','external'):q.insert(data)).select('id').single());
+ await loadTerm();
+});
+$('removeVideo').onclick=manage(async()=>{
+ const id=val(v,'sessionId');
+ if(!id||!confirm('لینک حذف شود؟ فایل در گیت‌هاب باقی می‌ماند.'))return;
+ await result(db.from('ks_courses').delete().eq('id',id).eq('action','external').select('id').single());
+ await loadTerm();status('لینک حذف شد.');
+},'');
+}
 function termFlags(){const x=terms.find(x=>x.id===val(t,'term'));field('archive',x?.archived);field('public',x?.published)}
 function courseDetails(){
  const x=courses.find(x=>x.id===val(c,'id'));
@@ -24,11 +79,11 @@ async function refresh(preferred){
 async function loadTerm(){
  termFlags();const id=val(t,'term');
  courses=id?await result(db.from('ks_courses').select('*').eq('term_id',id).order('sort_order').order('title')):[];
- input(c,'id').replaceChildren(opt('','درس جدید'),...courses.map(x=>opt(x.id,x.title+' · '+x.sort_order)));
+ input(c,'id').replaceChildren(opt('','درس جدید'),...courses.filter(x=>!videoData(x)).map(x=>opt(x.id,x.title+' · '+x.sort_order)));
  input(f,'course').replaceChildren(...courses.filter(x=>x.action==='pdf').map(x=>opt(x.id,x.title+' · '+x.sort_order)));
  c.querySelector('fieldset').disabled=!id;
  f.querySelector('fieldset').disabled=!val(f,'course');
- courseDetails();await loadFiles();
+ courseDetails();refreshVideos();await loadFiles();
 }
 async function loadFiles(){
  let id=val(f,'course');materials=id?await result(db.from('ks_materials').select('*').eq('course_id',id).order('created_at',{ascending:false})):[];
